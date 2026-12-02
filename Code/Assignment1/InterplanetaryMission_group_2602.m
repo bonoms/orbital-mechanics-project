@@ -69,8 +69,10 @@ arrDateMax2 = missionOptimalCoarse.epochs(3) + shift;
 
 %% Plots
 
-plotMission(missionOptimal);
+animateMission = 1; % 0 for the static plot, 1 for the 10-second animation
+plotMission(missionOptimal, animateMission);
 
 porkChopPlot(dvPork, depDateMin2, depDateMax2, arrDateMin2, arrDateMax2);
 
 
+≤

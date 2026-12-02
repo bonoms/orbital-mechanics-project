@@ -11,6 +11,7 @@ function [dv, mission] = legAssembler(tDep, tEnc, tArr)
 %
 % OUTPUT:
 % dv [1x1] Total delta-v required for the transfer [L/T]
+% mission [1x1 struct] Lambert legs, event epochs, and bodyState keys.
 %
 % AUTHOR:
 % Lorenzo Bonomi
@@ -23,12 +24,14 @@ function [dv, mission] = legAssembler(tDep, tEnc, tArr)
 % sum it to the total, add also status in teh mission to evaluate
 % performace 
 
+bodies = {'asteroid', 'mars', 'venus'};
+
 % Leg 1
 
 tOf1 = 86400*(tEnc-tDep);
 
-asteroid = bodyState('asteroid', tDep);
-mars = bodyState('mars', tEnc);
+asteroid = bodyState(bodies{1}, tDep);
+mars = bodyState(bodies{2}, tEnc);
 
 [leg1] = legSolver(asteroid.r, mars.r, tOf1);
 
@@ -38,7 +41,7 @@ dv1 = norm(leg1.v1 - asteroid.v) + norm(leg1.v2 - mars.v) ;
 
 tOf2 = 86400*(tArr-tEnc);
 
-venus = bodyState('venus', tArr);
+venus = bodyState(bodies{3}, tArr);
 
 [leg2] = legSolver(mars.r, venus.r, tOf2);
 
@@ -72,5 +75,6 @@ mission.dv1 = dv1;
 mission.dv2 = dv2;
 
 mission.epochs = [tDep, tEnc, tArr];
+mission.bodies = bodies;
 
 end
