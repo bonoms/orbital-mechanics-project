@@ -35,7 +35,7 @@ mars = bodyState(bodies{2}, tEnc);
 
 [leg1] = legSolver(asteroid.r, mars.r, tOf1);
 
-dv1 = norm(leg1.v1 - asteroid.v) + norm(leg1.v2 - mars.v) ;
+dv1 = norm(leg1.v1 - asteroid.v); % deltaV given at asteroid to be on trajectory 1
 
 % Leg 2
 
@@ -45,25 +45,29 @@ venus = bodyState(bodies{3}, tArr);
 
 [leg2] = legSolver(mars.r, venus.r, tOf2);
 
-dv2 = norm(leg2.v1 - mars.v) + norm(leg2.v2 - venus.v);
+dv2 = norm(leg2.v2 - venus.v); % deltaV given at asteroid to be on trajectory 1
 
 % Fly-by, function tbd
 
-vInfIn = leg1.v1 - mars.v;
-vInfOut = leg1.v2 - mars.v;
+vInfMin = leg1.v2 - mars.v;
+vInfPlus = leg2.v1 - mars.v;
+RMars = astroConstants(24);
 
 muMars = astroConstants(14);
 
+flyByLeg = flyBy(vInfMin, vInfPlus, muMars, RMars, 100);
 
+
+%% add flyby.m
 
 
 % Total dv
 
-dv = dv1 + dv2;
+dv = dv1 + dv2 + flyByLeg.dv;
 
 % Tission parameters
 
-mission.ok = ((leg1.error == 0) & (leg2.error == 0));
+mission.ok = ((leg1.error == 0) & (leg2.error == 0) & flyByLeg.ok == 1);
 
 mission.tOf1 = tOf1;
 mission.tOf2 = tOf2;
@@ -76,5 +80,7 @@ mission.dv2 = dv2;
 
 mission.epochs = [tDep, tEnc, tArr];
 mission.bodies = bodies;
+
+mission.flyby = flyByLeg;
 
 end

@@ -41,7 +41,7 @@ b = [-250; 950; -90; 500; tOfTotal];
 
 lb = [depDateMin encDateMin arrDateMin];
 ub = [depDateMax encDateMax arrDateMax];
-opts = optimoptions('ga', 'MaxGenerations', 4000, ...
+opts = optimoptions('ga', 'MaxGenerations', 100, ...
     'InitialPopulationMatrix', starts, 'PlotFcn', @gaplotbestf);
 
 missionCost = @(x) legAssembler(x(1), x(2), x(3)); % x = [Asteroid dep , Mars enc, Venus arrival] epochs
@@ -73,6 +73,3 @@ animateMission = 1; % 0 for the static plot, 1 for the 10-second animation
 plotMission(missionOptimal, animateMission);
 
 porkChopPlot(dvPork, depDateMin2, depDateMax2, arrDateMin2, arrDateMax2);
-
-
-≤
