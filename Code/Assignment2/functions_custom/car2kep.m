@@ -33,9 +33,8 @@ function kep = car2kep(state, mu)
     end
 
     ta = atan2(dot(cross(ecc_vec, r), h) / h_norm, dot(ecc_vec, r));
-
+    
     sma = 1 / (2 / r_norm - v_norm^2 / mu);
 
-    kep = [sma, ecc, inc, raan, aop, ta];
-
+    kep = [sma ecc inc raan aop ta]';
 end

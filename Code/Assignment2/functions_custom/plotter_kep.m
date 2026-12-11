@@ -1,4 +1,11 @@
-function plotter_kep(keps)
+function plotter_kep(keps, OPTIONS)
+    if ~isfield(OPTIONS, 'time_unit_days')
+        OPTIONS.time_unit_days = 1;
+    end
+
+    if ~isfield(OPTIONS, 'time_unit_name')
+        OPTIONS.time_unit_name = 'days';
+    end
 
     n = size(keps, 2);
     colors = lines(n);
@@ -16,16 +23,16 @@ function plotter_kep(keps)
         hold(ax(idx), 'on');
         grid(ax(idx), 'on');
         ylabel(ax(idx), labels{idx});
-        xlabel(ax(idx), 'Time since initial date [days]');
+        xlabel(ax(idx), sprintf('Time since initial date [%s]', OPTIONS.time_unit_name));
     end
 
     for k = 1:n
         KEP = keps(k);
-        days = KEP.x - KEP.x(1);
-        KEP.y(:, 3:6) = rad2deg(KEP.y(:, 3:6));
+        ts = (KEP.x - KEP.x(1)) / OPTIONS.time_unit_days;
+        KEP.y(3:6, :) = rad2deg(KEP.y(3:6, :));
 
         for i = 1:6
-            plot(ax(i), days, KEP.y(:, i), 'Color', colors(k, :), ...
+            plot(ax(i), ts, KEP.y(i, :), 'Color', colors(k, :), ...
                  'DisplayName', KEP.name, 'LineWidth', 1.2);
         end
     end

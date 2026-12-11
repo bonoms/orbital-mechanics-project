@@ -4,8 +4,12 @@ function drawer_track(tracks, BODY, OPTIONS)
         OPTIONS.draw_end_points = true;
     end
 
+    if ~isfield(OPTIONS, 'title')
+        OPTIONS.title = 'Ground Tracks';
+    end
+
     figure;
-    title('Ground Tracks');
+    title(OPTIONS.title);
 
     hold on;
 
@@ -23,10 +27,10 @@ function drawer_track(tracks, BODY, OPTIONS)
         if OPTIONS.draw_end_points
             plot(TRACK.lon_deg(1), TRACK.lat_deg(1), 'o', 'MarkerSize', 7, ...
                 'MarkerFaceColor', c, 'MarkerEdgeColor', 'k', ...
-                'DisplayName', TRACK.name + ' (Start)');
+                'DisplayName', TRACK.name + " (Start)");
             plot(TRACK.lon_deg(end), TRACK.lat_deg(end), 's', 'MarkerSize', 7, ...
                 'MarkerFaceColor', c, 'MarkerEdgeColor', 'w', ...
-                'DisplayName', TRACK.name + ' (Finish)');
+                'DisplayName', TRACK.name + " (Finish)");
         end
     end
 

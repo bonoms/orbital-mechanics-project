@@ -1,5 +1,9 @@
 function drawer_orbit(orbits, BODY, OPTIONS)
 
+    if ~isfield(OPTIONS, 'draw_colored')
+        OPTIONS.draw_colored = false;
+    end
+
     if ~isfield(OPTIONS, 'cb_scale')
         OPTIONS.cb_scale = 1;
     end
@@ -8,25 +12,57 @@ function drawer_orbit(orbits, BODY, OPTIONS)
         OPTIONS.draw_sun_direction = false;
     end
 
+    if ~isfield(OPTIONS, 'title')
+        OPTIONS.title = 'Orbital Trajectories';
+    end
+
     [X_BODY, Y_BODY, Z_BODY] = ellipsoid(0, 0, 0, BODY.R_eq, BODY.R_eq, BODY.R_p);
     texture = flipud(imread(BODY.texture_name));
 
     figure;
-    title('Trajectories');
+    title(OPTIONS.title);
 
     hold on;
 
     surf(X_BODY * OPTIONS.cb_scale, Y_BODY * OPTIONS.cb_scale, Z_BODY * OPTIONS.cb_scale, ...
-        'FaceColor', 'texturemap', 'CData', texture, 'EdgeColor', 'none', 'FaceAlpha', 1, ...
-        'HandleVisibility', 'off');
-
+         'FaceColor', 'texturemap', 'CData', texture, ...
+         'EdgeColor', 'none', 'FaceAlpha', 1, 'HandleVisibility', 'off');
 
     n = size(orbits, 2);
+    c_max = 0;
 
     for k = 1:n
         ORBIT = orbits(k);
-        plot3(ORBIT.y(1, :), ORBIT.y(2, :), ORBIT.y(3, :), ...
-            'LineWidth', 2.5, 'DisplayName', ORBIT.name);
+
+        if OPTIONS.draw_colored
+            kep = car2kep(ORBIT.y(:, 1), BODY.mu);
+            P_kep_days = 2 * pi * sqrt(kep(1)^3 / BODY.mu) / 86400;
+
+            cs = (ORBIT.x - ORBIT.x(1)) / P_kep_days;
+            c_max = max(c_max, max(cs));
+
+            x = [ORBIT.y(1, :) NaN];
+            y = [ORBIT.y(2, :) NaN];
+            z = [ORBIT.y(3, :) NaN];
+            c = [cs NaN];
+
+            patch(x, y, z, c, ...
+                  'FaceColor', 'none', ...
+                  'EdgeColor', 'interp', ...
+                  'LineWidth', 2.5, ...
+                  'HandleVisibility', 'off');
+        else
+            plot3(ORBIT.y(1, :), ORBIT.y(2, :), ORBIT.y(3, :), ...
+                  'LineWidth', 2.5, ...
+                  'DisplayName', ORBIT.name);
+        end
+    end
+
+    if OPTIONS.draw_colored
+        colormap(parula);
+        clim([0 c_max]);
+        cb = colorbar;
+        cb.Label.String = 'Periods';
     end
 
     if OPTIONS.draw_sun_direction
@@ -55,7 +91,9 @@ function drawer_orbit(orbits, BODY, OPTIONS)
 
     xlabel('X [km]'); ylabel('Y [km]'); zlabel('Z [km]');
 
-    legend();
+    if ~OPTIONS.draw_colored
+        legend;
+    end
     view(3);
 
 end

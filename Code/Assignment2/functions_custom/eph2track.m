@@ -1,6 +1,5 @@
 function TRACK = eph2track(EPHEMERIS, mjd2000s, BODY)
-
-    states = deval(EPHEMERIS, mjd2000s);
+    states = eph2state(EPHEMERIS, mjd2000s).y;
     r = states(1:3, :);
 
     alpha = atan2(r(2, :), r(1, :));
