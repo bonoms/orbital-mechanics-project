@@ -1,36 +1,44 @@
-function drawer_orbit(ephemerides, names, PLANET, OPTIONS)
+function drawer_orbit(orbits, BODY, OPTIONS)
 
-    [X_planet, Y_planet, Z_planet] = ellipsoid(0, 0, 0, PLANET.R_eq, PLANET.R_eq, PLANET.R_p);
-    texture = flipud(imread(PLANET.texture_name));
+    if ~isfield(OPTIONS, 'cb_scale')
+        OPTIONS.cb_scale = 1;
+    end
+
+    if ~isfield(OPTIONS, 'draw_sun_direction')
+        OPTIONS.draw_sun_direction = false;
+    end
+
+    [X_BODY, Y_BODY, Z_BODY] = ellipsoid(0, 0, 0, BODY.R_eq, BODY.R_eq, BODY.R_p);
+    texture = flipud(imread(BODY.texture_name));
 
     figure;
     title('Trajectories');
 
     hold on;
 
-    surf(X_planet, Y_planet, Z_planet, ...
+    surf(X_BODY * OPTIONS.cb_scale, Y_BODY * OPTIONS.cb_scale, Z_BODY * OPTIONS.cb_scale, ...
         'FaceColor', 'texturemap', 'CData', texture, 'EdgeColor', 'none', 'FaceAlpha', 1, ...
         'HandleVisibility', 'off');
 
 
-    n = size(ephemerides, 2);
-    colors = lines(n);
+    n = size(orbits, 2);
+
     for k = 1:n
-        ephemeris = ephemerides(k);
-        plot3(ephemeris.y(1, :), ephemeris.y(2, :), ephemeris.y(3, :), ...
-        '-', 'LineWidth', 2.5, 'Color', colors(k, :), 'DisplayName', names(k));
+        ORBIT = orbits(k);
+        plot3(ORBIT.y(1, :), ORBIT.y(2, :), ORBIT.y(3, :), ...
+            'LineWidth', 2.5, 'DisplayName', ORBIT.name);
     end
 
     if OPTIONS.draw_sun_direction
-        r_sun = sun_position(ephemerides(1).x(1), PLANET);
+        r_sun = sun_position(orbits(1).x(1), BODY);
         dir_sun = r_sun / norm(r_sun);
 
-        scale = PLANET.R_mean * 25;
+        scale = BODY.R_mean * 25;
         dir_sun = dir_sun * scale;
         
         quiver3(0, 0, 0, ...
             dir_sun(1), dir_sun(2), dir_sun(3), ...
-            0, 'Color', [1 0.8 0], 'LineWidth', 2, 'MaxHeadSize', 0.2, ...
+            0, 'Color', [1 0.8 0], 'LineWidth', 2, 'MaxHeadSize', 1, ...
             'DisplayName', 'Sun Direction');
     end
 
@@ -40,7 +48,7 @@ function drawer_orbit(ephemerides, names, PLANET, OPTIONS)
     axis equal;
     grid on;
 
-    max_val = max(arrayfun(@(s) max(abs(s.y(1:3, :)), [], 'all'), ephemerides)) * 1.1;
+    max_val = max(arrayfun(@(s) max(abs(s.y), [], 'all'), orbits)) * 1.1;
     xlim([-max_val max_val]);
     ylim([-max_val max_val]);
     zlim([-max_val max_val]);

@@ -5,7 +5,7 @@ function plotter_sens(smas, incs, decc, dinc)
 
     figure;
     tl = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-    title(tl, 'Orbital stability map');
+    title(tl, 'Sensitivity Analysis');
 
     ax1 = nexttile(tl);
     im1 = imagesc(ax1, smas, incs_deg, decc);
