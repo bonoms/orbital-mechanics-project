@@ -1,18 +1,17 @@
-function EPHEMERIS = propagate(state0, mjd2000s, BODY, PROPERTIES, OPTIONS_MODEL, OPTIONS_PROPAGATOR) 
-
-    if ~isfield(OPTIONS_PROPAGATOR, 'is_state0_kep')
-        OPTIONS_PROPAGATOR.is_state0_kep = false;
+function EPHEMERIS = propagate(state0, mjd2000s, BODY, PROPERTIES, OPTIONS_MODEL, OPTIONS) 
+    if ~isfield(OPTIONS, 'is_state0_kep')
+        OPTIONS.is_state0_kep = false;
     end
 
-    if ~isfield(OPTIONS_PROPAGATOR, 'solve_method')
-        OPTIONS_PROPAGATOR.solve_method = 'direct';
+    if ~isfield(OPTIONS, 'solve_method')
+        OPTIONS.solve_method = 'direct';
     end
 
     options_solver = odeset('RelTol', 1e-13, 'AbsTol', 1e-14);
 
-    switch OPTIONS_PROPAGATOR.solve_method
+    switch OPTIONS.solve_method
         case 'direct'
-            if OPTIONS_PROPAGATOR.is_state0_kep
+            if OPTIONS.is_state0_kep
                 state0 = kep2car(state0, BODY.mu);
             end
 
@@ -21,7 +20,7 @@ function EPHEMERIS = propagate(state0, mjd2000s, BODY, PROPERTIES, OPTIONS_MODEL
             EPHEMERIS.is_kep = false;
 
         case 'gauss'
-            if ~OPTIONS_PROPAGATOR.is_state0_kep
+            if ~OPTIONS.is_state0_kep
                 state0 = car2kep(state0, BODY.mu);
             end
 
@@ -30,6 +29,6 @@ function EPHEMERIS = propagate(state0, mjd2000s, BODY, PROPERTIES, OPTIONS_MODEL
             EPHEMERIS.is_kep = true;
 
         otherwise
-            error('Unknown solve_method: %s', OPTIONS_PROPAGATOR.solve_method);
+            error('Unknown solve_method: %s', OPTIONS.solve_method);
     end
 end

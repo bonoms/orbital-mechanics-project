@@ -8,6 +8,7 @@ close all;
 clc;
 addpath(genpath('Code/Assignment2'))
 
+
 %% Initial Conditions
 
 mjd2000_initial = date2mjd2000([2038 11 2 17 4 15]);
@@ -75,24 +76,22 @@ drawer_orbit(ORBIT_pert, BODY, OPTIONS_DRAWER_ORBIT);
 step = 0.1;
 
 P_kep_days = 2 * pi * sqrt(sma^3 / BODY.mu) / 86400;
-mjd2000s_1P = mjd2000_initial:step:mjd2000_initial + P_kep_days;
+mjd2000s = mjd2000_initial:step:mjd2000_initial + P_kep_days;
+
+TRACK_2bp = eph2track(EPH_2bp, mjd2000s, BODY);
+TRACK_pert = eph2track(EPH_pert, mjd2000s, BODY);
+
+OPTIONS_DRAWER_ORBIT.title = 'Ground Track - 1 orbital period';
+drawer_track([TRACK_2bp TRACK_pert], BODY, OPTIONS_DRAWER_ORBIT);
 
 CB_day_days = abs(BODY.P_sidereal) / 86400;
-mjd2000s_1D = mjd2000_initial:step:mjd2000_initial + CB_day_days;
+mjd2000s = mjd2000_initial:step:mjd2000_initial + CB_day_days;
 
-TRACK_2bp_1P = eph2track(EPH_2bp, mjd2000s_1P, BODY);
-TRACK_2bp_1D = eph2track(EPH_2bp, mjd2000s_1D, BODY);
+TRACK_2bp = eph2track(EPH_2bp, mjd2000s, BODY);
+TRACK_pert = eph2track(EPH_pert, mjd2000s, BODY);
 
-TRACK_pert_1P = eph2track(EPH_pert, mjd2000s_1P, BODY);
-TRACK_pert_1D = eph2track(EPH_pert, mjd2000s_1D, BODY);
-
-tracks_1P = [TRACK_2bp_1P TRACK_pert_1P];
-OPTIONS_DRAWER_ORBIT.title = 'Ground Track - 1 orbital period';
-drawer_track(tracks_1P, BODY, OPTIONS_DRAWER_ORBIT);
-
-tracks_1D = [TRACK_2bp_1D TRACK_pert_1D];
 OPTIONS_DRAWER_ORBIT.title = 'Ground Track - 1 planet revolution';
-drawer_track(tracks_1D, BODY, OPTIONS_DRAWER_ORBIT);
+drawer_track([TRACK_2bp TRACK_pert], BODY, OPTIONS_DRAWER_ORBIT);
 
 
 %% Keplerian Elements
@@ -105,7 +104,7 @@ KEP_2bp = eph2kep(EPH_2bp, mjd2000s, BODY);
 KEP_pert = eph2kep(EPH_pert, mjd2000s, BODY);
 KEP_gauss = eph2kep(EPH_gauss, mjd2000s, BODY);
 
-KEP_diff.name = 'Gauss - Direct';
+KEP_diff.name = 'Difference between Gauss and Direct';
 KEP_diff.x = mjd2000s;
 KEP_diff.y = KEP_gauss.y - KEP_pert.y;
 KEP_diff.y(6, :) = wrapToPi(KEP_diff.y(6, :));
@@ -141,7 +140,7 @@ plotter_kep([KEP_unfilt KEP_filt_1 KEP_filt_2], OPTIONS_PLOTTER_KEP);
 
 %% Sensitivity Analysis
 
-n_sma = 25; n_inc = 10;
+n_sma = 50; n_inc = 50;
 smas = linspace(sma * 0.5, sma * 1.5, n_sma);
 incs = linspace(inc * 0.5, inc * 1.5, n_inc);
 

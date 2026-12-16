@@ -13,7 +13,7 @@ function plotter_sens(smas, incs, decc, dinc)
     set(im1, 'AlphaData', ~isnan(decc));
     colormap(ax1, parula);
     colorbar(ax1);
-    title(ax1, '\Delta e');
+    title(ax1, '\Delta{e}');
     xlabel(ax1, 'Initial semi-major axis [km]');
     ylabel(ax1, 'Initial inclination [deg]');
 
@@ -23,7 +23,7 @@ function plotter_sens(smas, incs, decc, dinc)
     set(im2, 'AlphaData', ~isnan(dinc_deg));
     colormap(ax2, parula);
     colorbar(ax2);
-    title(ax2, '\Delta i [deg]');
+    title(ax2, '\Delta{i} [deg]');
     xlabel(ax2, 'Initial semi-major axis [km]');
     ylabel(ax2, 'Initial inclination [deg]');
 
