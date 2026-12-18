@@ -26,9 +26,10 @@ switch whichBody
 
         [kepAst, ~, ~] = ephAsteroids(time, 1534);
         carAst = kep2car(kepAst, mu_sun);
-
+        
         bodyState.r = carAst(1:3);
         bodyState.v = carAst(4:6);
+        bodyState.kep = kepAst;
 
     case 'mars'
 
@@ -37,6 +38,7 @@ switch whichBody
 
         bodyState.r = carMars(1:3);
         bodyState.v = carMars(4:6);
+        bodyState.kep = kepMars;
 
     case 'venus'
          
@@ -45,6 +47,6 @@ switch whichBody
 
         bodyState.r = carVenus(1:3);
         bodyState.v = carVenus(4:6);
-
+        bodyState.kep = kepMars;
 
 end

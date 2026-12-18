@@ -1,13 +1,15 @@
-function [dv, mission] = legAssembler(tDep, tEnc, tArr)
+function [dv, mission] = legAssembler(tDep, tEnc, tArr, hMin)
 %LEGASSEMBLER Computes the total delta-v for a two-leg transfer sequence
 %
 % PROTOTYPE:
-% dv = legAssembler(tDep, tEnc, tArr)
+% [dv, mission] = legAssembler(tDep, tEnc, tArr, hMin)
 %
 % INPUT:
 % tDep [1x1] Departure epoch [T]
 % tEnc [1x1] Encounter epoch [T]
 % tArr [1x1] Arrival epoch [T]
+%
+% hMin [1x1] Minimum Mars flyby altitude [km], default 250
 %
 % OUTPUT:
 % dv [1x1] Total delta-v required for the transfer [L/T]
@@ -18,11 +20,11 @@ function [dv, mission] = legAssembler(tDep, tEnc, tArr)
 %
 % DESCRIPTION:
 % Computes the total delta-v for a two-leg interplanetary transfer by
-% solving two Lambert legs between the selected bodies butat the specified
-% epochs and summing the velocity mismatches at departure, encounter, and
-% arrival. For future development: add the fly-by phase, with delta v and
-% sum it to the total, add also status in teh mission to evaluate
-% performace 
+% solving two Lambert legs and a tangential powered flyby at Mars.
+
+if nargin < 4
+    hMin = 250;
+end
 
 bodies = {'asteroid', 'mars', 'venus'};
 
@@ -47,7 +49,7 @@ venus = bodyState(bodies{3}, tArr);
 
 dv2 = norm(leg2.v2 - venus.v); % deltaV given at asteroid to be on trajectory 1
 
-% Fly-by, function tbd
+% Fly-by
 
 vInfMin = leg1.v2 - mars.v;
 vInfPlus = leg2.v1 - mars.v;
@@ -55,10 +57,8 @@ RMars = astroConstants(24);
 
 muMars = astroConstants(14);
 
-flyByLeg = flyBy(vInfMin, vInfPlus, muMars, RMars, 100);
+flyByLeg = flyBy(vInfMin, vInfPlus, muMars, RMars, hMin);
 
-
-%% add flyby.m
 
 
 % Total dv
@@ -68,6 +68,10 @@ dv = dv1 + dv2 + flyByLeg.dv;
 % Tission parameters
 
 mission.ok = ((leg1.error == 0) & (leg2.error == 0) & flyByLeg.ok == 1);
+
+if ~mission.ok
+    dv = inf;
+end
 
 mission.tOf1 = tOf1;
 mission.tOf2 = tOf2;
@@ -82,5 +86,6 @@ mission.epochs = [tDep, tEnc, tArr];
 mission.bodies = bodies;
 
 mission.flyby = flyByLeg;
+mission.dv = dv;
 
 end

@@ -20,18 +20,26 @@ deltaPlus = @(rP) 2*asin(1/ePlus(rP));
 % sum 
 delta = @(rP) deltaMin(rP)/2 + deltaPlus(rP)/2;
 
-rPval0 = Rplanet;
+f = @(rP) delta(rP) - deltaVal;      % zero at the required pericentre
+rpMin = Rplanet + minAlt;            % lowest allowed pericentre
+rpMax = 1e9;                         % "very far" pass [km]
 
-rPval = fsolve(@(rP) delta(rP) - deltaVal, rPval0);
-
-if (Rplanet > rPval + minAlt)
-    flyBy.ok = true;
+if f(rpMin) < 0
+    % even at the minimum altitude the planet cannot turn v_inf enough
+    flyBy.ok = false;  
+    flyBy.dv = Inf;  
+    flyBy.h = NaN;
+    return
+elseif f(rpMax) > 0
+    rPval = rpMax;                   % delta ~ 0: almost no deflection needed
 else
-    flyBy.ok = false;
+    rPval = fzero(f, [rpMin, rpMax]);   % root is inside the bracket
 end
+flyBy.ok = true;
 
 flyBy.dv = abs(sqrt(norm(vInfPlus)^2 + 2*mu/rPval) - ...
     sqrt(norm(vInfMin)^2 + 2*mu/rPval));
 
+flyBy.h = rPval - Rplanet;
 
 end

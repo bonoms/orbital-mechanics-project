@@ -1,75 +1,42 @@
-%INTERPLANETARYMISSION_GROUP_2602 Main script for the interplanetary mission analysis
-%
-% DESCRIPTION:
-% bla bla
-%
-% NOTE:
-% The example dates are expressed in MJD2000 days, while the transfer
-% computations inside the mission functions use relative time in seconds.
+%INTERPLANETARYMISSION_GROUP_2602 Asteroid 1534 to Venus via a powered Mars flyby.
+% Group 2602. Run this script to search the configured windows and plot
+% the best feasible mission. Epochs use MJD2000 days and delta-v uses km/s.
 
 
-%% Constrains
+%% 1. Mission constraints
 
-depDateMin = date2mjd2000([2030, 1, 1, 0, 0, 0]);
-depDateMax = date2mjd2000([2060, 1, 1, 0, 0, 0]);
+tMin = date2mjd2000([2030 1 1 0 0 0]);
+tMax = date2mjd2000([2060 1 1 0 0 0]);
 
-encDateMin = date2mjd2000([2030, 1, 1, 0, 0, 0]);
-encDateMax = date2mjd2000([2060, 1, 1, 0, 0, 0]);
+hMin = 250;                 % km
 
-arrDateMin = date2mjd2000([2030, 1, 1, 0, 0, 0]);
-arrDateMax = date2mjd2000([2060, 1, 1, 0, 0, 0]);
+%% 2. Search parameters
 
-tOfTotal = 2000; % maximum time of flight of the complete mission
+nodeWindow = 90;            % days on either side of each node
 
+depStep = 10;               % days
+encStep = 10;               % first leg duration step [days]
+arrStep = 3;                % second leg duration step [days]
 
-%% Coarse mission search
+tof1 = [150 1300];          % days
+tof2 = [60 1150];           % days
 
-tof1 = 550;
-tof2 = 220;
-tEnc = linspace(max(encDateMin, depDateMin + tof1), ...
-    min(encDateMax, arrDateMax - tof2), 10).';
+nCandidates = 20;           % maximum nodal windows to refine
 
-starts = [tEnc - tof1, tEnc, tEnc + tof2];
+%% 3. Search and refine the nodal windows
 
+[missionOptimal, dvOptimal, xOptimal] = missionFinder( ...
+    hMin, tMin, tMax, tof1(1), tof1(2), ...
+    tof2(1), tof2(2));
 
-A = [ 1 -1  0;    % tEnc - tDep >= 250
-    -1  1  0;    % tEnc - tDep <= 950
-    0  1 -1;    % tArr - tEnc >= 90
-    0 -1  1;    % tArr - tEnc <= 500
-    -1  0  1];   % tArr - tDep <= tOfTotal
-b = [-250; 950; -90; 500; tOfTotal];
+fprintf('Departure %.4f | Mars burn %.4f | Arrival %.4f km/s | Flyby altitude %.1f km\n', ...
+    missionOptimal.dv1, missionOptimal.flyby.dv, missionOptimal.dv2, missionOptimal.flyby.h);
 
-lb = [depDateMin encDateMin arrDateMin];
-ub = [depDateMax encDateMax arrDateMax];
-opts = optimoptions('ga', 'MaxGenerations', 100, ...
-    'InitialPopulationMatrix', starts, 'PlotFcn', @gaplotbestf);
+%% 4. Plot the search result (set animate to 1 for playback)
 
-missionCost = @(x) legAssembler(x(1), x(2), x(3)); % x = [Asteroid dep , Mars enc, Venus arrival] epochs
-[x, dvCoarse] = ga(missionCost, 3, A, b, [], [], lb, ub, [], opts);
-[~, missionOptimalCoarse] = legAssembler(x(1), x(2), x(3));
+animate = 0;
+plotMission(missionOptimal, animate);
 
-
-%% Fine mission search
-
-shift = 10; % shift in days to provide a second fine search 
-
-depDateMin2 = missionOptimalCoarse.epochs(1) - 15*shift;
-depDateMax2 = missionOptimalCoarse.epochs(1) + 15*shift;
-
-encDateMin2 = missionOptimalCoarse.epochs(2) - shift;
-encDateMax2 = missionOptimalCoarse.epochs(2) + shift;
-
-arrDateMin2 = missionOptimalCoarse.epochs(3) - shift;
-arrDateMax2 = missionOptimalCoarse.epochs(3) + shift;
-
-
-[dvMatrix, dvPork, missionOptimal, dvOptimal] = missionOptimizer(depDateMin2, depDateMax2, encDateMin2,...
-                                                encDateMax2, arrDateMin2, arrDateMax2, 50, 50, 50);
-
-
-%% Plots
-
-animateMission = 1; % 0 for the static plot, 1 for the 10-second animation
-plotMission(missionOptimal, animateMission);
-
-porkChopPlot(dvPork, depDateMin2, depDateMax2, arrDateMin2, arrDateMax2);
+%% Optional benchmark for comparison
+% [dvBenchmark, missionBenchmark] = legAssembler(16149.28, 16873.47, 17683.73631288233, hMin);
+% plotMission(missionBenchmark, 1);
