@@ -143,7 +143,7 @@ for n = 1:nW
             for b = 1:n2                                        %i try every leg 2 for that date, for every tof2v
                 if isnan(dv2(e,b)), continue; end               %% failed Lambert: skip to the next one
                 vInfPlus = vDep(:,e,b) - VM(:,e);               %compute v_inf flyby
-                fb = flyBy_tent(vInfMin, vInfPlus, muM, RM, hMin);
+                fb = flyBy(vInfMin, vInfPlus, muM, RM, hMin);
                 if ~fb.ok, continue; end                       
                 dvTot = dv1(i,a) + fb.dv + dv2(e,b);            %compute the total dv
                 if dvTot < best
