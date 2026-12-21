@@ -22,24 +22,20 @@ delta = @(rP) deltaMin(rP)/2 + deltaPlus(rP)/2;
 
 f = @(rP) delta(rP) - deltaVal;      % zero at the required pericentre
 rpMin = Rplanet + minAlt;            % lowest allowed pericentre
-rpMax = 1e9;                         % "very far" pass [km]
+rpMax = 577227;                         % mars sphere of influence [km]
 
-if f(rpMin) < 0
-    % even at the minimum altitude the planet cannot turn v_inf enough
-    flyBy.ok = false;  
-    flyBy.dv = Inf;  
+if f(rpMin) < 0 || f(rpMax) > 0 % check if defletion is too big or small compared to required
+    flyBy.ok = false;
+    flyBy.dv = Inf;
     flyBy.h = NaN;
     return
-elseif f(rpMax) > 0
-    rPval = rpMax;                   % delta ~ 0: almost no deflection needed
-else
-    rPval = fzero(f, [rpMin, rpMax]);   % root is inside the bracket
 end
-flyBy.ok = true;
 
+rPval = fzero(f, [rpMin, rpMax]);
+
+flyBy.ok = true;
 flyBy.dv = abs(sqrt(norm(vInfPlus)^2 + 2*mu/rPval) - ...
     sqrt(norm(vInfMin)^2 + 2*mu/rPval));
-
 flyBy.h = rPval - Rplanet;
 
 end

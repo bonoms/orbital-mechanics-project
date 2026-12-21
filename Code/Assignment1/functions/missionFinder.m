@@ -1,4 +1,6 @@
-function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,ToF2min,ToF2max)
+function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,ToF2min,ToF2max, ...
+    halfWin,stepDep,stepToF1,stepToF2,nCandidates,stepNode, ...
+    fineWindow,fineDepStep,fineTof1Step,fineTof2Step)
 %% MISSION_FINDER Nodal window search for the Asteroid 1534 - Mars (PGA) - Venus mission
 %
 % The departure windows are centred on the nodal passages of the asteroid 
@@ -8,10 +10,12 @@ function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,To
 % for every (tDep, ToF1), leg 2 (Mars -> Venus) for every resulting flyby
 % date and ToF2, and the two legs are patched with a powered flyby above
 % the minimum altitude. The cost is dv_tot = dv_dep + dv_ga + dv_arr.
-% The 3 cheapest windows are later refined with a +-20 day grid (step 1 day).
+% The nCandidates cheapest windows are refined within +-fineWindow days.
 %
 % PROTOTYPE:
-%   [missionF, dvF, xF, results] = mission_finder(hMin, tStart, tEnd, ToF1min, ToF1max, ToF2min, ToF2max)
+%   [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,ToF2min,ToF2max, ...
+%       halfWin,stepDep,stepToF1,stepToF2,nCandidates,stepNode, ...
+%       fineWindow,fineDepStep,fineTof1Step,fineTof2Step)
 %
 % INPUT:
 %   hMin[1]       Minimum flyby altitude above Mars             [km]
@@ -21,6 +25,16 @@ function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,To
 %   ToF1max[1]    Maximum time of flight, asteroid -> Mars      [days]
 %   ToF2min[1]    Minimum time of flight, Mars -> Venus         [days]
 %   ToF2max[1]    Maximum time of flight, Mars -> Venus         [days]
+%   halfWin[1]    Departure window half-width                  [days]
+%   stepDep[1]    Coarse departure step                        [days]
+%   stepToF1[1]   Coarse first-leg duration step               [days]
+%   stepToF2[1]   Coarse second-leg duration step              [days]
+%   nCandidates   Number of nodal windows to refine
+%   stepNode[1]   Node sampling step                           [days]
+%   fineWindow    Refinement half-width on each axis           [days]
+%   fineDepStep   Refined departure step                       [days]
+%   fineTof1Step  Refined first-leg duration step              [days]
+%   fineTof2Step  Refined second-leg duration step             [days]
 %
 % OUTPUT:
 %   missionF[struct]   Optimal mission
@@ -39,12 +53,6 @@ function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,To
 muM  = astroConstants(14);          % Mars gravitational parameter [km^3/s^2]
 RM   = astroConstants(24);          % Mars radius [km]
 
-% Grid steps [days]
-stepNode = 1;                       % step to locate the nodes
-stepDep  = 5;                       % departure step inside each window
-stepToF  = 10;                      % ToF step for both legs
-halfWin  = 50;                      % half-width of the departure window [days]
-
 %% NODAL PASSAGES of the asteroid w.r.t. Mars' orbital plane
 % The asteroid is on the node when its position lies in Mars' plane:
 
@@ -60,13 +68,13 @@ for j = 1:length(tN)
     s(j)  = dot(ast.r(:), hM);              % height above Mars' plane [km]
 end
 
-iNode = find(s(1:end-1) .* s(2:end) < 0);   %look for the sign change cause it means that the asteroid crossed the node
+iNode = s(1:end-1) .* s(2:end) < 0;   %logical array for the sign change cause it means that the asteroid crossed the node
 tNode = tN(iNode);
 
 %% JOINT SWEEP around each node
 
-ToF1v = ToF1min : stepToF : ToF1max;        %intervals of the time of flight
-ToF2v = ToF2min : stepToF : ToF2max;
+ToF1v = ToF1min : stepToF1 : ToF1max;        %intervals of the time of flight
+ToF2v = ToF2min : stepToF2 : ToF2max;
 
 nW = length(tNode);                         %number of nodes
 results = struct([]);      
@@ -163,23 +171,23 @@ for n = 1:nW
     
 end
 
-%% REFINEMENT of the 3 best nodal windows
+%% REFINEMENT of the best nodal windows
 
 [~, order] = sort([results.dv]);                              %put the nodes in ascending order and NaN at the end (i don't take the value but just the index)
-top = order(1:3);                                             %take the three best ones
+top = order(1:nCandidates);                                             %take the best ones
 fine = struct('tDep', {}, 'tEnc', {}, 'tArr', {}, 'dv', {});
 
 for k = 1:length(top)
     R = results(top(k));
 
-    % final grid, +- 20 days with step 1 day and new tof intervals.
+    % final grid around the coarse solution.
 
     ToF1c = R.tEnc - R.tDep;   
     ToF2c = R.tArr - R.tEnc;
     best = Inf;
-    for tD = R.tDep - 20 : 1 : R.tDep + 20
-        for T1 = ToF1c - 20 : 1 : ToF1c + 20
-            for T2 = ToF2c - 20 : 1 : ToF2c + 20
+    for tD = R.tDep - fineWindow : fineDepStep : R.tDep + fineWindow
+        for T1 = ToF1c - fineWindow : fineTof1Step : ToF1c + fineWindow
+            for T2 = ToF2c - fineWindow : fineTof2Step : ToF2c + fineWindow
                 tE = tD + T1;
                 tA = tD + T1 + T2;
                 [dv, mission] = legAssembler(tD, tE, tA);  %re_calculate leg1,flyby and leg2 with legassembler
@@ -204,15 +212,23 @@ for k = 1:length(top)
         fine(k).dv   = Inf;  
     end
 end
+
    % finding and then re_calculate the best option
 [~, kBest] = min([fine.dv]);
 xF = [fine(kBest).tDep, fine(kBest).tEnc, fine(kBest).tArr];
 [dvF, missionF] = legAssembler(xF(1), xF(2), xF(3));
 
-% datestr is a function that transform dates from mjd2000 to format 'yyyy-mm-dd''
-fprintf('\nFINAL SOLUTION: dep %s | flyby %s | arr %s | ToF1 = %.0f d, ToF2 = %.0f d | dv_tot = %.4f km/s\n', ...
-    datestr(mjd20002date(xF(1)), 'yyyy-mm-dd'), ...
-    datestr(mjd20002date(xF(2)), 'yyyy-mm-dd'), ...
-    datestr(mjd20002date(xF(3)), 'yyyy-mm-dd'), ...
-    xF(2)-xF(1), xF(3)-xF(2), dvF);
+% display of solutions
+dateDep = mjd20002date(xF(1));
+dateEnc = mjd20002date(xF(2));
+dateArr = mjd20002date(xF(3));
+
+fprintf('\nFINAL SOLUTION\n');
+fprintf('Departure:  %04d-%02d-%02d %02d:%02d:%05.2f\n', dateDep);
+fprintf('Mars flyby: %04d-%02d-%02d %02d:%02d:%05.2f\n', dateEnc);
+fprintf('Arrival:    %04d-%02d-%02d %02d:%02d:%05.2f\n', dateArr);
+fprintf('ToF1:       %.2f days\n', xF(2)-xF(1));
+fprintf('ToF2:       %.2f days\n', xF(3)-xF(2));
+fprintf('Total dv:   %.4f km/s\n', dvF);
+
 end

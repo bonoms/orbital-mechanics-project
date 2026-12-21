@@ -13,7 +13,7 @@ leg1 = legSolver(ast.r(:),  mars.r(:), (tEnc - tDep)*86400);
 leg2 = legSolver(mars.r(:), ven.r(:),  (tArr - tEnc)*86400);
 
 vInfMin  = leg1.v2(:) - mars.v(:);      % incoming, relative to Mars [km/s]
-vInfPlus = leg2.v1(:) - mars.v(:);      %nominal outgoing, relative to Mars [km/s]
+vInfPlus = leg2.v1(:) - mars.v(:);      % nominal outgoing, relative to Mars [km/s]
 vm = norm(vInfMin);   
 vp = norm(vInfPlus);
 fb = flyBy_tent(vInfMin, vInfPlus, muM, RM, hMin);    % ok, dv, h
