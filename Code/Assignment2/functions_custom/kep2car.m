@@ -13,15 +13,17 @@ function state = kep2car(kep, mu)
     rp = r_norm * [c_ta; s_ta; 0];
     vp = sqrt(mu / p) * [-s_ta; ecc + c_ta; 0];
 
-    P = [c_raan * c_aop - s_raan * s_aop * c_inc, ...
-         -c_raan * s_aop - s_raan * c_aop * c_inc, ...
-         s_raan * s_inc;
-         s_raan * c_aop + c_raan * s_aop * c_inc, ...
-         -s_raan * s_aop + c_raan * c_aop * c_inc, ...
-         -c_raan * s_inc;
-         s_aop * s_inc, ...
-         c_aop * s_inc, ...
-         c_inc];
+    R_raan = [c_raan, -s_raan, 0;
+              s_raan,  c_raan, 0;
+              0,       0,      1];
+    R_inc  = [1,  0,      0;
+              0,  c_inc, -s_inc;
+              0,  s_inc,  c_inc];
+    R_aop  = [c_aop, -s_aop, 0;
+              s_aop,  c_aop, 0;
+              0,      0,     1];
+
+    P = R_raan * R_inc * R_aop;
     r = P * rp;
     v = P * vp;
 

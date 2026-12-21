@@ -140,14 +140,14 @@ plotter_kep([KEP_unfilt KEP_filt_1 KEP_filt_2], OPTIONS_PLOTTER_KEP);
 
 %% Sensitivity Analysis
 
-n_sma = 50; n_inc = 50;
+n_sma = 25; n_inc = 25;
 smas = linspace(sma * 0.5, sma * 1.5, n_sma);
 incs = linspace(inc * 0.5, inc * 1.5, n_inc);
 
 decc = NaN(n_inc, n_sma);
 dinc = NaN(n_inc, n_sma);
 
-range = 365 / 10;
+range = 365;
 mjd2000s = [mjd2000_initial mjd2000_initial + range];
 
 OPTIONS_DATA.is_state0_kep = true;
