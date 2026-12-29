@@ -13,10 +13,9 @@ function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,To
 % The nCandidates cheapest windows are refined within +-fineWindow days.
 %
 % PROTOTYPE:
-%   [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,ToF2min,ToF2max, ...
-%       halfWin,stepDep,stepToF1,stepToF2,nCandidates,stepNode, ...
-%       fineWindow,fineDepStep,fineTof1Step,fineTof2Step)
-%
+%   [missionF, dvF, xF] = missionFinder_2(hMin,tStart,tEnd,ToF1min,ToF1max,ToF2min,ToF2max, ...
+% halfWin,stepDep,stepToF1,stepToF2,nCandidates,stepNode, ...
+ %   fineWindow,fineDepStep,fineTof1Step,fineTof2Step)
 % INPUT:
 %   hMin[1]       Minimum flyby altitude above Mars             [km]
 %   tStart[1]     Earliest departure epoch                      [MJD2000 days]
@@ -41,8 +40,10 @@ function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,To
 %   dvF[1]             Total cost dv_dep + dv_ga + dv_arr        [km/s]
 %   xF[1x3]            Departure, flyby, arrival epochs          [MJD2000 days]
 %
+%
 % FUNCTIONS CALLED:
-%   bodyState, legSolver, flyBy, legAssembler, astroConstants, mjd20002date
+%   bodyState, legSolver, flyBy, legAssembler, astroConstants,
+%   mjd20002date,car2kep
 % AUTHORS: Alessandro Brigada.
 %
 % VERSION
@@ -52,7 +53,8 @@ function [missionF, dvF, xF] = missionFinder(hMin,tStart,tEnd,ToF1min,ToF1max,To
 
 muM  = astroConstants(14);          % Mars gravitational parameter [km^3/s^2]
 RM   = astroConstants(24);          % Mars radius [km]
-
+muS = astroConstants(4);          % Sun gravitational parameter [km^3/s^2]
+AU  = astroConstants(2);          % astronomical unit [km]
 %% NODAL PASSAGES of the asteroid w.r.t. Mars' orbital plane
 % The asteroid is on the node when its position lies in Mars' plane:
 
@@ -120,7 +122,7 @@ for n = 1:nW
 
     %Leg 2: computed once for every distinct encounter date
 
-    tEncU = unique(tEncM(~isnan(tEncM)));  %keep only the lambet arcs valid (eliminate the one that gives nan) and eliminates doubles (two different manouvres could arrive to mras the same day).
+    tEncU = unique(tEncM(~isnan(tEncM)));  %keep only the lambert arcs valid (eliminate the one that gives nan) and eliminates doubles (two different manouvres could arrive to mras the same day).
     n2  = length(ToF2v);
     %initialize for leg2
     dv2  = NaN(length(tEncU), n2);
@@ -149,7 +151,8 @@ for n = 1:nW
             e = find(tEncU == tEncM(i,a), 1);                   %i take only the leg2 that ''leaves'' on the same day of leg1
             vInfMin = vArr(:,i,a) - VM(:,e);
             for b = 1:n2                                        %i try every leg 2 for that date, for every tof2v
-                if isnan(dv2(e,b)), continue; end               %% failed Lambert: skip to the next one
+                if isnan(dv2(e,b)), continue; end %% failed Lambert: skip to the next one
+                if tEncM(i,a) + ToF2v(b) > tEnd, continue; end  % arrival after the latest allowed date
                 vInfPlus = vDep(:,e,b) - VM(:,e);               %compute v_inf flyby
                 fb = flyBy(vInfMin, vInfPlus, muM, RM, hMin);
                 if ~fb.ok, continue; end                       
@@ -175,7 +178,7 @@ end
 
 [~, order] = sort([results.dv]);                              %put the nodes in ascending order and NaN at the end (i don't take the value but just the index)
 top = order(1:nCandidates);                                             %take the best ones
-fine = struct('tDep', {}, 'tEnc', {}, 'tArr', {}, 'dv', {});
+fine = struct('tNode', {}, 'tDep', {}, 'tEnc', {}, 'tArr', {}, 'dv', {}, 'mission', {});
 
 for k = 1:length(top)
     R = results(top(k));
@@ -190,6 +193,7 @@ for k = 1:length(top)
             for T2 = ToF2c - fineWindow : fineTof2Step : ToF2c + fineWindow
                 tE = tD + T1;
                 tA = tD + T1 + T2;
+                if tA > tEnd, continue; end                    % arrival after the latest allowed date
                 [dv, mission] = legAssembler(tD, tE, tA);  %re_calculate leg1,flyby and leg2 with legassembler
                 if mission.ok && dv < best                                %if the mission is possible and cheaper i save it.
                     best = dv; 
@@ -205,18 +209,33 @@ for k = 1:length(top)
         fine(k).tEnc = x0(2);  
         fine(k).tArr = x0(3);
         fine(k).dv   = best;
+        fine(k).tNode   = R.tNode;
+        [~, fine(k).mission] = legAssembler(x0(1), x0(2), x0(3));
     else
         fine(k).tDep = NaN;  
         fine(k).tEnc = NaN;  
         fine(k).tArr = NaN;
         fine(k).dv   = Inf;  
+        fine(k).tNode = R.tNode;
+        fine(k).mission = [];
     end
 end
 
-   % finding and then re_calculate the best option
+for k = 1:length(fine)
+    m = fine(k).mission;
+    fprintf('%d) node %s | dep %s | fb %s | arr %s | ToF1 %4.0f | ToF2 %4.0f | dv_dep %.4f | dv_ga %.4f | dv_arr %.4f | h %.1f | dv %.4f\n', k, ...
+        datestr(datenum(mjd20002date(fine(k).tNode))), datestr(datenum(mjd20002date(fine(k).tDep))), ...
+        datestr(datenum(mjd20002date(fine(k).tEnc))), datestr(datenum(mjd20002date(fine(k).tArr))), ...
+        fine(k).tEnc-fine(k).tDep, fine(k).tArr-fine(k).tEnc, ...
+        m.dv1, m.flyby.dv, m.dv2, m.flyby.h, fine(k).dv);
+end
+
+% finding and then re_calculate the best option
 [~, kBest] = min([fine.dv]);
 xF = [fine(kBest).tDep, fine(kBest).tEnc, fine(kBest).tArr];
 [dvF, missionF] = legAssembler(xF(1), xF(2), xF(3));
+
+
 
 % display of solutions
 dateDep = mjd20002date(xF(1));
@@ -231,4 +250,29 @@ fprintf('ToF1:       %.2f days\n', xF(2)-xF(1));
 fprintf('ToF2:       %.2f days\n', xF(3)-xF(2));
 fprintf('Total dv:   %.4f km/s\n', dvF);
 
+%% HELIOCENTRIC ARCS
+
+% positions at the three events
+ast = bodyState('asteroid', xF(1));
+mar = bodyState('mars',     xF(2));
+
+% leg 1: asteroid -> Mars
+[a1, e1, i1] = car2kep(ast.r(:), missionF.leg1.v1(:), muS);
+
+
+% leg 2: Mars -> Venus
+[a2, e2, i2] = car2kep(mar.r(:), missionF.leg2.v1(:), muS);
+
+fprintf('\nLeg 1: a = %.4f AU | e = %.4f | i = %.3f deg\n', a1/AU, e1, rad2deg(i1));
+fprintf('Leg 2: a = %.4f AU | e = %.4f | i = %.3f deg\n',   a2/AU, e2, rad2deg(i2));
+
+%% velocities of departure and arrival
+fprintf('\nv_z asteroid = %.4f km/s | v_z spacecraft = %.4f km/s | dv_z = %.4f km/s\n', ...
+    ast.v(3), missionF.leg1.v1(3), missionF.leg1.v1(3) - ast.v(3));
+
+ven = bodyState('venus', xF(3));
+fprintf('\n|V_sc| at Venus = %.3f km/s | |V_Venus| = %.3f km/s\n', norm(missionF.leg2.v2), norm(ven.v));
+
 end
+
+

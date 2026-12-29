@@ -42,15 +42,12 @@ ePlus_new = 1 + rp_new*vInfPlus_new^2/muM;
 deltaPlus_new = 2*asin(1/ePlus_new);
 delta_new = deltaMin_new/2 + deltaPlus_new/2;   
 
-%%
+
 u = cross(vInfMin, vInfPlus);
 u = u / norm(u);          % unit normal to the flyby plane
 %%
 dir_new = rodrigues(vInfMin/vm, u, delta_new);   % unit direction of v_inf+'
 vInfPlus_new_vec = vInfPlus_new * dir_new;       % v_inf+' vector [km/s]
-%%test
-delta_nom = atan2(norm(cross(vInfMin, vInfPlus)), dot(vInfMin, vInfPlus));
-err = norm(rodrigues(vInfMin/vm, u, delta_nom) - vInfPlus/vp);         % ~1e-12
 
 %%save in struct
 fail.h        = h_new;              % [km]
@@ -73,6 +70,7 @@ ToF2 = (xF(3) - xF(2))*86400;                                    % [s]
 
 [tf, Yf] = ode113(@(t,y) ode_2bp(t, y, muS), [0 ToF2], [r0; V0], opts);    % failed
 [tn, Yn] = ode113(@(t,y) ode_2bp(t, y, muS), [0 ToF2], [mars.r(:); leg2.v1(:)], opts);  % nominal
+
 %% distance from Venus at the nominal arrival epoch
 ven = bodyState('venus', xF(3)); 
 dFail = norm(Yf(end,1:3).' - ven.r(:));          % failed arc [km]

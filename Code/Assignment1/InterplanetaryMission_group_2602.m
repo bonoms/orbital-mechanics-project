@@ -3,7 +3,7 @@
 % the best feasible mission. Epochs use MJD2000 days and delta-v uses km/s.
 
 
-%% 1. Mission constraints
+%% 1. Mission constrains
 
 tMin = date2mjd2000([2030 1 1 0 0 0]);
 tMax = date2mjd2000([2060 1 1 0 0 0]);
@@ -17,10 +17,11 @@ nodeWindow = 50;            % days on either side of each node
 depStep = 5;                % coarse departure step [days]
 
 tof1Min = 150;              % asteroid to Mars [days]
-tof1Max = 1300;
+tof1Max = 1100;
+tof1Step = 10;
 
 tof2Min = 60;               % Mars to Venus [days]
-tof2Max = 1150;
+tof2Max = 900;
 tof2Step = 10;               % coarse second flight time step [days]
 
 nCandidates = 3;            % number of nodal windows to refine
@@ -39,7 +40,17 @@ fineTof2Step = 1;           % refined second flight time step [days]
 fprintf('Departure %.4f | Mars burn %.4f | Arrival %.4f km/s | Flyby altitude %.1f km\n', ...
     missionOptimal.dv1, missionOptimal.flyby.dv, missionOptimal.dv2, missionOptimal.flyby.h);
 
+
 %% 4. Plot the search result (set animate to 1 for playback)
 
 animate = 1;
 plotMission(missionOptimal, animate);
+
+animate = 0;
+fig = plotMission(missionOptimal, animate);
+ax = findobj(fig, 'Type', 'axes');     % both axes of the figure
+set(ax, 'View', [0 90]);               % top view (same as view(2))
+exportgraphics(fig, 'heliocentric_plot.png', 'Resolution', 300);
+
+%%
+plotFlyby(missionOptimal, hMin);      
