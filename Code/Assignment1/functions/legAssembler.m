@@ -22,9 +22,6 @@ function [dv, mission] = legAssembler(tDep, tEnc, tArr, hMin)
 % Computes the total delta-v for a two-leg interplanetary transfer by
 % solving two Lambert legs and a tangential powered flyby at Mars.
 
-if nargin < 4
-    hMin = 250;
-end
 
 bodies = {'asteroid', 'mars', 'venus'};
 

@@ -1,4 +1,47 @@
 function [r0, V0, fail,tf,Yf,tn,Yn] = failedFlyby(xF, hMin)
+%FAILED FLYBY Analysis of a powered gravity assist with a periapsis
+%altitude error 30%
+%
+% PROTOTYPE:
+%   [r0, V0, fail, tf, Yf, tn, Yn] = failedFlyby(xF, hMin)
+%
+% DESCRIPTION:
+%   Simulates a failed powered gravity assist at Mars, assuming a periapsis
+%   altitude 30% higher than the nominal one
+%
+% INPUT:
+%   xF   [1x3]   Departure, flyby and arrival epochs          [MJD2000 days]
+%   hMin [1x1]   Minimum allowed flyby altitude               [km]
+%
+% OUTPUT:
+%   r0   [3x1]   Heliocentric position at flyby              [km]
+%   V0   [3x1]   Heliocentric velocity after failed flyby    [km/s]
+%   fail [struct] Modified flyby parameters:
+%       .h        [1x1]   Periapsis altitude                 [km]
+%       .rp       [1x1]   Periapsis radius                   [km]
+%       .eMin     [1x1]   Incoming hyperbola eccentricity    [-]
+%       .ePlus    [1x1]   Outgoing hyperbola eccentricity    [-]
+%       .delta    [1x1]   Total deflection angle             [rad]
+%       .vpMin    [1x1]   Incoming periapsis speed           [km/s]
+%       .vpPlus   [1x1]   Outgoing periapsis speed           [km/s]
+%       .vInfPlus [3x1]   Outgoing hyperbolic excess velocity [km/s]
+%       .dvp      [1x1]   Signed tangential impulse          [km/s]
+%   tf   [Nfx1]  Failed trajectory time vector               [s]
+%   Yf   [Nfx6]  Failed heliocentric state history           [km, km/s]
+%   tn   [Nnx1]  Nominal trajectory time vector              [s]
+%   Yn   [Nnx6]  Nominal heliocentric state history          [km, km/s]
+%
+% FUNCTIONS CALLED:
+%   astroConstants, bodyState, legSolver, flyBy, rodrigues,
+%   ode113, ode_2bp
+%
+% AUTHORS:
+%   Alessandro Brigada
+%
+% VERSIONS:
+%   2026-12-29: First version
+% 
+
 muM = astroConstants(14);   
 RM = astroConstants(24); 
 muS = astroConstants(4);
@@ -16,10 +59,7 @@ vInfMin  = leg1.v2(:) - mars.v(:);      % incoming, relative to Mars [km/s]
 vInfPlus = leg2.v1(:) - mars.v(:);      % nominal outgoing, relative to Mars [km/s]
 vm = norm(vInfMin);   
 vp = norm(vInfPlus);
-fb = flyBy_tent(vInfMin, vInfPlus, muM, RM, hMin);    % ok, dv, h
-if ~fb.ok
-    error('plotFlyby: the flyby of these dates is not feasible.');
-end
+fb = flyBy(vInfMin, vInfPlus, muM, RM, hMin);    % ok, dv, h
 
 rp_nom  = RM + fb.h;                          % nominal pericentre radius
 vpMin   = sqrt(vm^2 + 2*muM/rp_nom);          % nominal, before the burn
@@ -75,7 +115,7 @@ ToF2 = (xF(3) - xF(2))*86400;                                    % [s]
 ven = bodyState('venus', xF(3)); 
 dFail = norm(Yf(end,1:3).' - ven.r(:));          % failed arc [km]
 
-fprintf('Distance from Venus at t_arr: failed = %.0f km (%.4f AU)', ...
+fprintf('Distance from Venus at t_arr: failed = %.0f km (%.4f AU)\n', ...
     dFail, dFail/AU);
 
 end

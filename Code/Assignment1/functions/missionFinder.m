@@ -194,7 +194,7 @@ for k = 1:length(top)
                 tE = tD + T1;
                 tA = tD + T1 + T2;
                 if tA > tEnd, continue; end                    % arrival after the latest allowed date
-                [dv, mission] = legAssembler(tD, tE, tA);  %re_calculate leg1,flyby and leg2 with legassembler
+                [dv, mission] = legAssembler(tD, tE, tA, hMin);  %re_calculate leg1,flyby and leg2 with legassembler
                 if mission.ok && dv < best                                %if the mission is possible and cheaper i save it.
                     best = dv; 
                     x0 = [tD, tE, tA];                     %at the end of every cicle this is the best solution.
@@ -210,7 +210,7 @@ for k = 1:length(top)
         fine(k).tArr = x0(3);
         fine(k).dv   = best;
         fine(k).tNode   = R.tNode;
-        [~, fine(k).mission] = legAssembler(x0(1), x0(2), x0(3));
+        [~, fine(k).mission] = legAssembler(x0(1), x0(2), x0(3), hMin);
     else
         fine(k).tDep = NaN;  
         fine(k).tEnc = NaN;  
@@ -233,7 +233,7 @@ end
 % finding and then re_calculate the best option
 [~, kBest] = min([fine.dv]);
 xF = [fine(kBest).tDep, fine(kBest).tEnc, fine(kBest).tArr];
-[dvF, missionF] = legAssembler(xF(1), xF(2), xF(3));
+[dvF, missionF] = legAssembler(xF(1), xF(2), xF(3), hMin);
 
 
 
