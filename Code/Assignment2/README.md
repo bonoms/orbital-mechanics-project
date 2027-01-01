@@ -2,7 +2,7 @@
 
 **Orbital Mechanics (A.Y. 2026/2027) — Politecnico di Milano**  
 **Group:** 2602  
-**Author:** Mikhail Kalashnikov
+**Author:** Mikhail Kalashnikov, Neha Naidu
 
 MATLAB code for Assignment 2: perturbed orbital propagation around Venus (Part A) and real Earth satellite data analysis using JPL HORIZONS ephemerides (Part B).
 
