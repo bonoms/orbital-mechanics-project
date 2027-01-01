@@ -1,4 +1,27 @@
 function drawer_orbit(orbits, BODY, OPTIONS)
+%drawer_orbit Plot 3D orbital trajectories around a textured central body
+%
+% PROTOTYPE:
+%   drawer_orbit(orbits, BODY, OPTIONS)
+%
+% INPUT:
+%   orbits[1xN struct]  Array of orbit structs (.name [char/string], .x [1xM days], .y [6xM km, km/s])
+%   BODY[1x1 struct]    Central body parameters (from celestial_body)
+%   OPTIONS[1x1 struct] Plot options:
+%     .draw_colored[1]        Color trajectory by orbital periods (default: false) [logical]
+%     .cb_scale[1]            Scale factor for central body ellipsoid (default: 1) [-]
+%     .draw_sun_direction[1]  Plot Sun direction arrow (default: false) [logical]
+%     .title[1]               Figure title (default: 'Orbital Trajectories') [char]
+%
+% OUTPUT:
+%   None (creates a 3D MATLAB figure)
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
 
     if ~isfield(OPTIONS, 'draw_colored')
         OPTIONS.draw_colored = false;

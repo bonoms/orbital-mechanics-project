@@ -1,4 +1,24 @@
 function plotter_sens(smas, incs, decc, dinc)
+%plotter_sens Plot sensitivity analysis heatmaps for delta-e and delta-i
+%
+% PROTOTYPE:
+%   plotter_sens(smas, incs, decc, dinc)
+%
+% INPUT:
+%   smas[1xN]    Grid of initial semi-major axis values [km]
+%   incs[1xM]    Grid of initial inclination values [rad]
+%   decc[MxN]    Final minus initial eccentricity [-]
+%   dinc[MxN]    Final minus initial inclination [rad]
+%
+% OUTPUT:
+%   None (creates a 1x2 tiled heatmap MATLAB figure)
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
 
     incs_deg = rad2deg(incs);
     dinc_deg = rad2deg(dinc);

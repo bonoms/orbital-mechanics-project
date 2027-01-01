@@ -1,4 +1,23 @@
 function nu = shadow_fraction(a, b, c)
+%shadow_fraction Compute solar visibility fraction during eclipse/occultation
+%
+% PROTOTYPE:
+%   nu = shadow_fraction(a, b, c)
+%
+% INPUT:
+%   a[1]   Apparent angular radius of the occulting body [rad]
+%   b[1]   Apparent angular radius of the Sun [rad]
+%   c[1]   Angular separation between body and Sun centers [rad]
+%
+% OUTPUT:
+%   nu[1]  Fraction of solar disk visible (0 = umbra, 1 = full sunlight) [-]
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
     if c >= a + b
         nu = 1;
     elseif c <= a - b

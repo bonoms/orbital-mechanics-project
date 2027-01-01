@@ -1,4 +1,22 @@
 function state = kep2car(kep, mu)
+%kep2car Convert Keplerian orbital elements to Cartesian state vector
+%
+% PROTOTYPE:
+%   state = kep2car(kep, mu)
+%
+% INPUT:
+%   kep[6x1]    Keplerian elements (a, e, i, RAAN, omega, theta) [km, -, rad]
+%   mu[1]       Gravitational parameter of the central body [km^3/s^2]
+%
+% OUTPUT:
+%   state[6x1]  Cartesian state (rx, ry, rz, vx, vy, vz) [km, km/s]
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
 
     sma = kep(1); ecc = kep(2); inc = kep(3);
     raan = kep(4); aop = kep(5); ta = kep(6);

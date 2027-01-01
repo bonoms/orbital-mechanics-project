@@ -1,12 +1,41 @@
-% PLANERTARYMISSION_GROUP_2602 Entry script for Assignment 2.
-% Authors: Lab team (add contributor names before submission).
-% Usage: Open om.prj and follow Code/README.md.
-% Inputs and outputs: document when the analysis is implemented.
+%PlanetaryMission_group_2602_a Main analysis script for Assignment 2 (Part A).
+%
+% DESCRIPTION:
+%   Propagates the nominal Venus orbit (unperturbed 2BP and perturbed J2+SRP)
+%   using both Cartesian (direct) and Gauss planetary equations, plots the
+%   3D trajectory, ground tracks, Keplerian element histories, moving-average
+%   filtered elements, and a sensitivity analysis over initial semi-major axis
+%   and inclination.
+%
+% USAGE:
+%   Open om.prj (or set the current folder to the repository root) and run:
+%       PlanetaryMission_group_2602_a
+%
+% INPUT:
+%   None (initial conditions and model parameters are defined in script)
+%   sma[1]             Nominal semi-major axis [km]
+%   ecc[1]             Nominal eccentricity [-]
+%   inc[1]             Nominal inclination [rad]
+%   PROPERTIES.cR[1]   Reflectivity coefficient [-]
+%   PROPERTIES.AM[1]   Area-to-mass ratio [m^2/kg]
+%
+% OUTPUT:
+%   Console printout of direct vs. Gauss runtime and speedup ratio [s, -],
+%   plus figures for 3D orbit, ground tracks, Keplerian elements,
+%   filtered histories, and sensitivity heatmaps.
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
 
 clear;
 close all;
 clc;
-addpath(genpath('Code/Assignment2'))
+script_dir = fileparts(mfilename('fullpath'));
+addpath(genpath(script_dir));
 
 
 %% Initial Conditions
@@ -81,8 +110,8 @@ mjd2000s = mjd2000_initial:step:mjd2000_initial + P_kep_days;
 TRACK_2bp = eph2track(EPH_2bp, mjd2000s, BODY);
 TRACK_pert = eph2track(EPH_pert, mjd2000s, BODY);
 
-OPTIONS_DRAWER_ORBIT.title = 'Ground Track - 1 orbital period';
-drawer_track([TRACK_2bp TRACK_pert], BODY, OPTIONS_DRAWER_ORBIT);
+OPTIONS_DRAWER_TRACK.title = 'Ground Track - 1 orbital period';
+drawer_track([TRACK_2bp TRACK_pert], BODY, OPTIONS_DRAWER_TRACK);
 
 CB_day_days = abs(BODY.P_sidereal) / 86400;
 mjd2000s = mjd2000_initial:step:mjd2000_initial + CB_day_days;
@@ -90,8 +119,8 @@ mjd2000s = mjd2000_initial:step:mjd2000_initial + CB_day_days;
 TRACK_2bp = eph2track(EPH_2bp, mjd2000s, BODY);
 TRACK_pert = eph2track(EPH_pert, mjd2000s, BODY);
 
-OPTIONS_DRAWER_ORBIT.title = 'Ground Track - 1 planet revolution';
-drawer_track([TRACK_2bp TRACK_pert], BODY, OPTIONS_DRAWER_ORBIT);
+OPTIONS_DRAWER_TRACK.title = 'Ground Track - 1 planet revolution';
+drawer_track([TRACK_2bp TRACK_pert], BODY, OPTIONS_DRAWER_TRACK);
 
 
 %% Keplerian Elements
@@ -140,7 +169,7 @@ plotter_kep([KEP_unfilt KEP_filt_1 KEP_filt_2], OPTIONS_PLOTTER_KEP);
 
 %% Sensitivity Analysis
 
-n_sma = 25; n_inc = 25;
+n_sma = 100; n_inc = 5;
 smas = linspace(sma * 0.5, sma * 1.5, n_sma);
 incs = linspace(inc * 0.5, inc * 1.5, n_inc);
 
@@ -150,10 +179,8 @@ dinc = NaN(n_inc, n_sma);
 range = 365;
 mjd2000s = [mjd2000_initial mjd2000_initial + range];
 
-OPTIONS_DATA.is_state0_kep = true;
-OPTIONS_DATA.solve_method = 'direct';
-OPTIONS_PROPAGATOR.use_J2 = true;
-OPTIONS_PROPAGATOR.use_SRP = true;
+OPTIONS_PROPAGATOR = struct('is_state0_kep', true, 'solve_method', 'gauss');
+OPTIONS_MODEL = struct('use_J2', true, 'use_SRP', true);
 
 for i = 1:n_inc
     for j = 1:n_sma
@@ -161,8 +188,12 @@ for i = 1:n_inc
         kep_var_initial(1) = smas(j);
         kep_var_initial(3) = incs(i);
 
-        EPH_var = propagate(kep_var_initial, mjd2000s, BODY, PROPERTIES, OPTIONS_PROPAGATOR, OPTIONS_DATA);
-        kep_var_final = car2kep(EPH_var.y(:, end), BODY.mu);
+        EPH_var = propagate(kep_var_initial, mjd2000s, BODY, PROPERTIES, OPTIONS_MODEL, OPTIONS_PROPAGATOR);
+        if EPH_var.is_kep
+            kep_var_final = EPH_var.y(:, end);
+        else
+            kep_var_final = car2kep(EPH_var.y(:, end), BODY.mu);
+        end
 
         decc(i, j) = kep_var_final(2) - kep_var_initial(2);
         dinc(i, j) = kep_var_final(3) - kep_var_initial(3);

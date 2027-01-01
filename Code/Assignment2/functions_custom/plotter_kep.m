@@ -1,4 +1,24 @@
 function plotter_kep(keps, OPTIONS)
+%plotter_kep Plot time histories of the six Keplerian orbital elements
+%
+% PROTOTYPE:
+%   plotter_kep(keps, OPTIONS)
+%
+% INPUT:
+%   keps[1xN struct]    Array of Keplerian structs (.name [char/string], .x [days], .y [6xM km, -, rad])
+%   OPTIONS[1x1 struct] Plot options:
+%     .time_unit_days[1]  Time axis scaling factor in days (default: 1) [days]
+%     .time_unit_name[1]  Label for the time axis unit (default: 'days') [char]
+%
+% OUTPUT:
+%   None (creates a 2x3 tiled MATLAB figure)
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
     if ~isfield(OPTIONS, 'time_unit_days')
         OPTIONS.time_unit_days = 1;
     end

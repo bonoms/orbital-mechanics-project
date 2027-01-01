@@ -1,4 +1,23 @@
 function ephemerisTable = read_horizons(filename)
+%read_horizons Parse a JPL HORIZONS CSV-style ephemeris text file into a table
+%
+% PROTOTYPE:
+%   ephemerisTable = read_horizons(filename)
+%
+% INPUT:
+%   filename[1]            Path or name of the HORIZONS ephemeris file [char/string]
+%
+% OUTPUT:
+%   ephemerisTable[table]  Parsed ephemeris columns with added fields:
+%     .Datetime[Nx1]         Parsed calendar epoch [datetime]
+%     .mjd2000[Nx1]          Epoch in Modified Julian Date 2000 [days]
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
     % 1. Read all lines and find $$SOE and $$EOE
     lines = readlines(filename);
     soeIdx = find(startsWith(strtrim(lines), '$$SOE'), 1);

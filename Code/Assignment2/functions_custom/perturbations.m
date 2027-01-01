@@ -1,4 +1,25 @@
 function a_pert = perturbations(mjd2000, state, BODY, PROPERTIES, OPTIONS)
+%perturbations Compute perturbing accelerations (J2 and/or SRP)
+%
+% PROTOTYPE:
+%   a_pert = perturbations(mjd2000, state, BODY, PROPERTIES, OPTIONS)
+%
+% INPUT:
+%   mjd2000[1]           Epoch in Modified Julian Date 2000 [days]
+%   state[6x1]           Cartesian state (rx, ry, rz, vx, vy, vz) [km, km/s]
+%   BODY[1x1 struct]     Central body parameters (from celestial_body)
+%   PROPERTIES[1x1 struct] Spacecraft properties (.cR [-], .AM [m^2/kg])
+%   OPTIONS[1x1 struct]  Perturbation flags (.use_J2, .use_SRP) [logical]
+%
+% OUTPUT:
+%   a_pert[3x1]          Total perturbing acceleration vector [km/s^2]
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
     if ~isfield(OPTIONS, 'use_J2')
         OPTIONS.use_J2 = false;
     end

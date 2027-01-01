@@ -1,4 +1,25 @@
 function drawer_track(tracks, BODY, OPTIONS)
+%drawer_track Plot ground tracks over the central body equirectangular map
+%
+% PROTOTYPE:
+%   drawer_track(tracks, BODY, OPTIONS)
+%
+% INPUT:
+%   tracks[1xN struct]  Array of ground track structs (.name [char/string], .lon_deg [1xM deg], .lat_deg [1xM deg])
+%   BODY[1x1 struct]    Central body parameters (from celestial_body)
+%   OPTIONS[1x1 struct] Plot options:
+%     .draw_end_points[1]  Mark start and finish points (default: true) [logical]
+%     .title[1]            Figure title (default: 'Ground Tracks') [char]
+%
+% OUTPUT:
+%   None (creates a 2D MATLAB figure)
+%
+% CONTRIBUTORS:
+%   Mikhail Kalashnikov
+%
+% VERSIONS
+%   2027-01-01: Formatted header to match assignment specification
+%
 
     if ~isfield(OPTIONS, 'draw_end_points')
         OPTIONS.draw_end_points = true;
