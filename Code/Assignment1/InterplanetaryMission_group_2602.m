@@ -3,7 +3,7 @@
 % the best feasible mission. Epochs use MJD2000 days and delta-v uses km/s.
 
 
-%% 1. Mission constraints
+%% 1. Mission constrains
 
 tMin = date2mjd2000([2030 1 1 0 0 0]);
 tMax = date2mjd2000([2060 1 1 0 0 0]);
@@ -12,22 +12,24 @@ hMin = 250;  % km
 
 %% 2. Search parameters
 
-nodeStep = 1;               % days between orbital plane checks
-nodeWindow = 50;            % days on either side of each node
-depStep = 5;                % coarse departure step [days]
+nodeStep = 1;               % Node detection [days]
+nodeWindow = 140;           % Half-width of departure windows [days]
+depStep = 12;             % Coarse departure step [days]
 
-tof1Min = 150;              % asteroid to Mars [days]
-tof1Max = 1300;
+tof1Min = 283;              % Asteroid to Mars [days]
+tof1Max = 1100;
+tof1Step = 6;
 
-tof2Min = 60;               % Mars to Venus [days]
-tof2Max = 1150;
-tof2Step = 10;               % coarse second flight time step [days]
+tof2Min = 108;              % Mars to Venus [days]
+tof2Max = 1100;
+tof2Step = 3;
 
-nCandidates = 3;            % number of nodal windows to refine
-fineWindow = 20;            % days on either side of each coarse value
-fineDepStep = 1;            % refined departure step [days]
-fineTof1Step = 1;           % refined first flight time step [days]
-fineTof2Step = 1;           % refined second flight time step [days]
+nCandidates = 4;            % Nodal windows to refine
+fineWindow = 16;            % Refinement half-width [days]
+fineDepStep = 1;
+fineTof1Step = 1;
+fineTof2Step = 1;
+
 
 %% 3. Search and refine the nodal windows
 
@@ -39,7 +41,21 @@ fineTof2Step = 1;           % refined second flight time step [days]
 fprintf('Departure %.4f | Mars burn %.4f | Arrival %.4f km/s | Flyby altitude %.1f km\n', ...
     missionOptimal.dv1, missionOptimal.flyby.dv, missionOptimal.dv2, missionOptimal.flyby.h);
 
+
 %% 4. Plot the search result (set animate to 1 for playback)
 
 animate = 1;
 plotMission(missionOptimal, animate);
+
+animate = 0;
+fig = plotMission(missionOptimal, animate);
+ax = findobj(fig, 'Type', 'axes');     % both axes of the figure
+set(ax, 'View', [0 90]);               % top view (same as view(2))
+% exportgraphics(fig, 'heliocentric_plot.png', 'Resolution', 300);
+
+%%
+plotFlyby(missionOptimal, hMin);      
+
+%% 5. Failed Flyby
+
+[r0, V0, fail,tf,Yf,tn,Yn] = failedFlyby(missionOptimal.epochs, hMin);
